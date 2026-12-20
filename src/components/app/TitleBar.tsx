@@ -1,6 +1,7 @@
 import { Layers2, Maximize2, Minimize2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Game } from "../../engine/games";
+import { useI18n } from "../../i18n/I18nProvider";
 import { isTauri } from "../../native/bridge";
 import { IconBtn } from "./ui";
 
@@ -16,6 +17,7 @@ export default function TitleBar({
   onClose: () => void;
   onOverlay: () => void;
 }) {
+  const { t } = useI18n();
   const [fs, setFs] = useState(false);
 
   useEffect(() => {
@@ -53,7 +55,7 @@ export default function TitleBar({
           YOFU
         </span>
         <span className="text-[10px] font-light text-[#cfc4ff]/40" style={{ letterSpacing: "0.2em" }}>
-          desktop 0.1
+          desktop 0.1.15
         </span>
       </div>
 
@@ -71,19 +73,19 @@ export default function TitleBar({
             {game
               ? game.pid != null
                 ? `${game.name} · PID ${game.pid}`
-                : `${game.name} · файл`
-              : "Цель не выбрана"}
+                : `${game.name} · ${t("title.file")}`
+              : t("title.noTarget")}
           </span>
         </div>
         {isTauri && (
-          <IconBtn onClick={onOverlay} title={overlay ? "Студийный режим" : "Оверлей поверх игры"}>
+          <IconBtn onClick={onOverlay} title={overlay ? t("title.studio") : t("title.overlay")}>
             <Layers2 size={15} className={overlay ? "text-[#ff9bd0]" : undefined} />
           </IconBtn>
         )}
-        <IconBtn onClick={toggleFs} title={fs ? "Оконный режим" : "На весь экран"}>
+        <IconBtn onClick={toggleFs} title={fs ? t("title.windowed") : t("title.fullscreen")}>
           {fs ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
         </IconBtn>
-        <IconBtn onClick={onClose} title="Закрыть приложение" className="hover:!bg-[#ff4b5c]/25 hover:!text-white">
+        <IconBtn onClick={onClose} title={t("title.close")} className="hover:!bg-[#ff4b5c]/25 hover:!text-white">
           <X size={17} />
         </IconBtn>
       </div>

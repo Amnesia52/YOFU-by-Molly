@@ -1,6 +1,6 @@
 [package]
 name = "yofu"
-version = "0.1.12"
+version = "0.1.15"
 description = "YOFU — modern single-player file & value editor with in-game overlay"
 authors = ["YOFU"]
 edition = "2021"

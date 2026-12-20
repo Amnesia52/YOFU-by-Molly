@@ -4,6 +4,7 @@ import type { Game } from "../../engine/games";
 import type { ScanState, ValueType } from "../../engine/memory";
 import { useLiveMap } from "../../hooks/useLiveMap";
 import { useSettings, type useFavorites } from "../../hooks/useStore";
+import { useI18n } from "../../i18n/I18nProvider";
 import {
   detectEngine,
   isTauri,
@@ -52,6 +53,7 @@ export default function Panel({
   notify,
   embedded = false,
 }: Props) {
+  const { t } = useI18n();
   const { settings, update: updateSettings } = useSettings();
   const [view, setView] = useState<View>("hub");
   const [tab, setTab] = useState<YofuTab>("scan");
@@ -121,9 +123,9 @@ export default function Panel({
   };
 
   const yofuTabs: { id: YofuTab; label: string; icon: React.ReactNode; badge?: number }[] = [
-    { id: "scan", label: "Поиск", icon: <ScanSearch size={15} /> },
-    { id: "memory", label: "Память", icon: <Binary size={15} /> },
-    { id: "fav", label: "Избранное", icon: <Star size={15} />, badge: fav.list.length },
+    { id: "scan", label: t("panel.tab.scan"), icon: <ScanSearch size={15} /> },
+    { id: "memory", label: t("panel.tab.memory"), icon: <Binary size={15} /> },
+    { id: "fav", label: t("panel.tab.fav"), icon: <Star size={15} />, badge: fav.list.length },
   ];
 
   const shell = embedded
@@ -132,7 +134,7 @@ export default function Panel({
 
   const title =
     view === "hub"
-      ? "Разделы"
+      ? t("panel.hub")
       : view === "yofu"
         ? "YOFU"
         : view === "renpy"
@@ -142,7 +144,7 @@ export default function Panel({
             : view === "webjson"
               ? "Web / JSON"
               : view === "settings"
-                ? "Настройки"
+                ? t("panel.settings")
                 : "Unity";
 
   const body = (
@@ -151,7 +153,7 @@ export default function Panel({
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
           <div className="flex min-w-0 items-center gap-3">
             {view !== "hub" && (
-              <IconBtn onClick={() => setView("hub")} title="К разделам">
+              <IconBtn onClick={() => setView("hub")} title={t("panel.back")}>
                 <ChevronLeft size={17} />
               </IconBtn>
             )}
@@ -169,7 +171,7 @@ export default function Panel({
               <p className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-[#9AA0A6]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#6bffb0]" style={{ animation: "pulse-dot 2s infinite" }} />
                 <span className="font-mono normal-case tracking-normal">
-                  {game.kind === "process" ? `Live · PID ${game.pid}` : "Файл · live"}
+                  {game.kind === "process" ? `Live · PID ${game.pid}` : t("panel.fileLive")}
                   {detect ? ` · ${detect.engine}` : ""}
                 </span>
               </p>
@@ -202,9 +204,9 @@ export default function Panel({
 
         <div className="flex shrink-0 items-center gap-2">
           <Btn variant="danger" size="sm" icon={<Power size={13} />} onClick={onDisconnect}>
-            <span className="hidden sm:inline">Отключиться</span>
+            <span className="hidden sm:inline">{t("panel.disconnect")}</span>
           </Btn>
-          <IconBtn onClick={onClose} title="Свернуть к Orb (Esc)">
+          <IconBtn onClick={onClose} title={t("panel.collapse")}>
             <X size={17} />
           </IconBtn>
         </div>
@@ -261,9 +263,9 @@ export default function Panel({
       </div>
 
       <div className="flex shrink-0 items-center justify-between gap-2 border-t border-white/[0.08] px-4 py-2 text-[10px] uppercase tracking-[0.18em] text-[#9AA0A6] sm:px-5">
-        <span className="truncate">{view === "hub" ? "YOFU · инструменты" : title}</span>
+        <span className="truncate">{view === "hub" ? t("panel.tools") : title}</span>
         <span className="hidden font-mono normal-case tracking-normal sm:inline">
-          {detect ? detect.tool : view === "yofu" ? "Exact → Next" : "Studio"}
+          {detect ? detect.tool : view === "yofu" ? t("panel.exactNext") : t("panel.studio")}
         </span>
         <span className="font-mono normal-case tracking-normal">★ {fav.list.length}</span>
       </div>
@@ -278,7 +280,7 @@ export default function Panel({
           onSave={(label) => {
             fav.add(label, pending.addr, pending.type);
             setPending(null);
-            notify(`★ Добавлено: ${label.trim() || "Без названия"}`);
+            notify(t("panel.added", { label: label.trim() || t("panel.untitled") }));
             setView("yofu");
             setTab("fav");
           }}

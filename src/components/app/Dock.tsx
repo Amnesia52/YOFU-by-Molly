@@ -1,5 +1,6 @@
 import { CircleDot, FolderOpen, Gamepad2, Heart, Layers2, Power, Send, Star } from "lucide-react";
 import type { Game } from "../../engine/games";
+import { useI18n } from "../../i18n/I18nProvider";
 import { isTauri, openExternalUrl } from "../../native/bridge";
 import { Btn } from "./ui";
 
@@ -42,6 +43,7 @@ export default function Dock({
   onQuick,
   onOverlay,
 }: Props) {
+  const { t } = useI18n();
   return (
     <div
       className="pointer-events-auto mt-[3.4vh] flex flex-col items-center gap-[1.8vh]"
@@ -65,7 +67,7 @@ export default function Dock({
               </p>
               <p className="flex items-center gap-2 text-[11px] font-light text-[#cfc4ff]/65" style={{ letterSpacing: "0.12em" }}>
                 <span className="h-1.5 w-1.5 rounded-full bg-[#6bffb0] shadow-[0_0_8px_1px_rgba(107,255,176,0.8)]" />
-                {game.kind === "process" ? `PID ${game.pid}` : "файл"} · {game.exe}
+                {game.kind === "process" ? `PID ${game.pid}` : t("dock.file")} · {game.exe}
                 <Star size={11} className="ml-1 text-[#ffd04d]" /> {favCount}
               </p>
               {game.path && (
@@ -77,15 +79,15 @@ export default function Dock({
           </div>
           <div className="flex items-center gap-3">
             <Btn variant="primary" size="lg" icon={<CircleDot size={18} />} onClick={onMenu}>
-              {menuOpen ? "Меню открыто" : "Открыть меню"}
+              {menuOpen ? t("dock.menuOpen") : t("dock.openMenu")}
             </Btn>
             {isTauri && (
               <Btn size="lg" icon={<Layers2 size={17} />} onClick={onOverlay}>
-                {overlay ? "Студия" : "Оверлей"}
+                {overlay ? t("dock.studio") : t("dock.overlay")}
               </Btn>
             )}
             <Btn variant="danger" size="lg" icon={<Power size={17} />} onClick={onDisconnect}>
-              Отключиться
+              {t("dock.disconnect")}
             </Btn>
           </div>
         </>
@@ -93,16 +95,16 @@ export default function Dock({
         <>
           <div className="flex items-center gap-3">
             <Btn variant="primary" size="lg" icon={<Gamepad2 size={19} />} onClick={onPick}>
-              Выбрать процесс
+              {t("dock.pickProcess")}
             </Btn>
             <Btn size="lg" icon={<FolderOpen size={18} />} onClick={onBrowse}>
-              Открыть файл
+              {t("dock.openFile")}
             </Btn>
           </div>
           {recents.length > 0 && (
             <div className="flex flex-wrap items-center justify-center gap-2">
               <span className="mr-1 text-[10px] font-light uppercase text-[#b9aef0]/55" style={{ letterSpacing: "0.3em" }}>
-                Недавние
+                {t("dock.recents")}
               </span>
               {recents.map((g) => (
                 <button
@@ -121,7 +123,7 @@ export default function Dock({
             className="text-[11px] font-light text-[#b9aef0]/55"
             style={{ letterSpacing: "0.12em" }}
           >
-            Создатели: Molly (Failure) and Adelya
+            {t("dock.creators")}
           </p>
         </>
       )}
@@ -148,10 +150,10 @@ export default function Dock({
           type="button"
           onClick={() => openLink(LINKS.donate)}
           className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[#ff9bd0]/35 bg-[#ff9bd0]/10 px-3 text-[11px] font-light text-[#ffd0e8] transition hover:border-[#ff9bd0]/55 hover:bg-[#ff9bd0]/18 hover:text-white"
-          title="Поддержать"
+          title={t("dock.support")}
         >
           <Heart size={12} />
-          Поддержать
+          {t("dock.support")}
         </button>
       </div>
 

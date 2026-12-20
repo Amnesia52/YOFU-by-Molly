@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useI18n } from "../i18n/I18nProvider";
 
 /** O — кольцо с вложенным серпом. */
 function MoonO() {
@@ -38,13 +39,14 @@ const LETTER_STYLE = (i: number) => ({ animationDelay: `${0.9 + i * 0.16}s`, mar
 
 /** Логотип YOFU по центру экрана + слот под контент. */
 export default function Title({ children }: { children?: ReactNode }) {
+  const { t } = useI18n();
   return (
     <div className="pointer-events-none absolute left-1/2 top-[43vh] flex w-[min(92vw,900px)] -translate-x-1/2 flex-col items-center text-center">
       <p
         className="text-[clamp(9px,1.25vh,12px)] font-light text-[#ffb7da]/80"
         style={{ letterSpacing: "0.28em", marginRight: "-0.28em", animation: "rise-in 2s 0.5s both" }}
       >
-        Molly greets you
+        {t("splash.greet")}
       </p>
 
       <div className="mt-[1.4vh]" style={{ filter: "drop-shadow(0 0 18px rgba(255,255,255,0.12))" }}>

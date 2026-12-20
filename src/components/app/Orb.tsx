@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import mollyOrb from "../../assets/molly-orb.png";
+import { useI18n } from "../../i18n/I18nProvider";
 
 const SIZE = 96;
 const KEY = "yofu:orb";
@@ -33,6 +34,7 @@ interface Props {
 
 /** Orb с белым неоном — заметнее поверх игры. */
 export default function Orb({ open, accent, onToggle }: Props) {
+  const { t } = useI18n();
   const [pos, setPos] = useState<Pos>(() => clamp(initial()));
   const drag = useRef<{ dx: number; dy: number; sx: number; sy: number; moved: boolean } | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -46,7 +48,7 @@ export default function Orb({ open, accent, onToggle }: Props) {
   return (
     <button
       type="button"
-      aria-label={open ? "Закрыть меню YOFU" : "Открыть меню YOFU"}
+      aria-label={open ? t("orb.closeMenu") : t("orb.openMenu")}
       className="group fixed z-50 cursor-pointer touch-none select-none border-0 bg-transparent p-0"
       style={{ left: pos.x, top: pos.y, width: SIZE, height: SIZE, animation: "pop-in 0.55s cubic-bezier(.2,.9,.3,1.2) both" }}
       onPointerDown={(e) => {

@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import type { Game } from "../engine/games";
+import { tNow } from "../i18n/messages";
 import {
   attachFile,
   attachProcess,
@@ -14,15 +15,15 @@ export function useSession() {
 
   const connect = useCallback(async (g: Game) => {
     if (!isTauri) {
-      throw new Error("YOFU desktop работает только как .exe (tauri). Запустите: npm run tauri dev");
+      throw new Error(tNow("session.tauriOnly"));
     }
     setBusy(true);
     try {
       if (g.kind === "process") {
-        if (g.pid == null) throw new Error("Нет PID процесса");
+        if (g.pid == null) throw new Error(tNow("session.noPid"));
         await attachProcess(g.pid, g.exe);
       } else {
-        if (!g.path) throw new Error("Нет пути к файлу");
+        if (!g.path) throw new Error(tNow("session.noPath"));
         await attachFile(g.path, g.name);
       }
       setGame(g);

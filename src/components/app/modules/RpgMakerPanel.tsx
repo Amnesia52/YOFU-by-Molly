@@ -1,11 +1,14 @@
 import { useMemo, useState } from "react";
 import { pickFile, isTauri } from "../../../native/bridge";
+import { localizeBackendError } from "../../../i18n/backend";
+import { useI18n } from "../../../i18n/I18nProvider";
 import { Btn, field } from "../ui";
 
 type VarRow = { key: string; value: string };
 
 /** Этап 2: RPG Maker MV/MZ — JSON переменные. */
 export default function RpgMakerPanel({ notify }: { notify: (t: string) => void }) {
+  const { t } = useI18n();
   const [path, setPath] = useState<string | null>(null);
   const [raw, setRaw] = useState<unknown>(null);
   const [filter, setFilter] = useState("");
@@ -37,12 +40,12 @@ export default function RpgMakerPanel({ notify }: { notify: (t: string) => void 
 
   const browse = async () => {
     if (!isTauri) {
-      notify("Нужен desktop YOFU");
+      notify(t("rpg.needDesktop"));
       return;
     }
     const p = await pickFile([
-      { name: "RPG Maker JSON", extensions: ["json", "rpgsave", "save"] },
-      { name: "Все файлы", extensions: ["*"] },
+      { name: t("files.rpg"), extensions: ["json", "rpgsave", "save"] },
+      { name: t("files.all"), extensions: ["*"] },
     ]);
     if (!p) return;
     setPath(p);
@@ -51,31 +54,29 @@ export default function RpgMakerPanel({ notify }: { notify: (t: string) => void 
       const text = await invoke<string>("read_text_file", { path: p });
       const json = JSON.parse(text) as unknown;
       setRaw(json);
-      notify(`RPG Maker JSON: ${p.split(/[/\\]/).pop()}`);
+      notify(t("rpg.opened", { name: p.split(/[/\\]/).pop() ?? p }));
     } catch (e) {
       setRaw(null);
-      notify(e instanceof Error ? e.message : "Не JSON / не удалось прочитать");
+      notify(localizeBackendError(t, e, "rpg.badJson"));
     }
   };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-5">
       <p className="text-[10px] uppercase text-[#ffb7da]/75" style={{ letterSpacing: "0.3em" }}>
-        Этап 2 · RPG Maker MV/MZ
+        {t("rpg.stage")}
       </p>
-      <h2 className="mt-1 text-[20px] text-[#fbf5ff]">Переменные и предметы</h2>
-      <p className="mt-2 max-w-2xl text-[13px] font-light text-[#cfc4ff]/55">
-        Сейвы MV/MZ — JSON. Откройте файл — ниже дерево значений. Редактор предметов/переменных расширим поверх этого списка.
-      </p>
+      <h2 className="mt-1 text-[20px] text-[#fbf5ff]">{t("rpg.title")}</h2>
+      <p className="mt-2 max-w-2xl text-[13px] font-light text-[#cfc4ff]/55">{t("rpg.blurb")}</p>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Btn variant="primary" onClick={() => void browse()}>
-          Открыть JSON / сейв
+          {t("rpg.open")}
         </Btn>
         <input
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          placeholder="Фильтр ключей…"
+          placeholder={t("rpg.filter")}
           className={`${field} min-w-[180px] flex-1`}
         />
       </div>
@@ -84,7 +85,7 @@ export default function RpgMakerPanel({ notify }: { notify: (t: string) => void 
 
       <div className="scroll-thin mt-3 min-h-0 flex-1 overflow-y-auto rounded-xl border border-white/[0.07] bg-black/25">
         {rows.length === 0 ? (
-          <p className="p-6 text-center text-[13px] text-[#cfc4ff]/45">Нет данных — откройте сейв</p>
+          <p className="p-6 text-center text-[13px] text-[#cfc4ff]/45">{t("rpg.empty")}</p>
         ) : (
           rows.map((r) => (
             <div

@@ -10,10 +10,13 @@ import {
   type RenpyDetectDto,
   type RenpyVarDto,
 } from "../../../native/bridge";
+import { localizeBackendError, localizeBackendMessage } from "../../../i18n/backend";
+import { useI18n } from "../../../i18n/I18nProvider";
 import { Btn, field } from "../ui";
 
 /** Этап 1: bridge → renpy.store по TCP. */
 export default function RenpyPanel({ notify }: { notify: (t: string) => void }) {
+  const { t } = useI18n();
   const [detect, setDetect] = useState<RenpyDetectDto | null>(null);
   const [vars, setVars] = useState<RenpyVarDto[]>([]);
   const [filter, setFilter] = useState("");
@@ -30,13 +33,13 @@ export default function RenpyPanel({ notify }: { notify: (t: string) => void }) 
       const d = await renpyDetect(info?.pid, pathHint);
       setDetect(d);
       if (d.found && d.root) setPickedRoot(d.root);
-      notify(d.message);
+      notify(localizeBackendMessage(t, d.message));
     } catch (e) {
-      notify(e instanceof Error ? e.message : String(e));
+      notify(localizeBackendError(t, e, "renpy.checking"));
     } finally {
       setBusy(false);
     }
-  }, [notify, pickedRoot]);
+  }, [notify, pickedRoot, t]);
 
   const refreshVars = useCallback(async () => {
     if (!isTauri) return;
@@ -47,14 +50,14 @@ export default function RenpyPanel({ notify }: { notify: (t: string) => void }) 
       const next: Record<string, string> = {};
       for (const v of list) next[v.name] = formatVal(v.value);
       setDrafts(next);
-      notify(`Переменных: ${list.length}`);
+      notify(t("renpy.vars", { n: list.length }));
     } catch (e) {
       setVars([]);
-      notify(e instanceof Error ? e.message : String(e));
+      notify(localizeBackendError(t, e, "renpy.checking"));
     } finally {
       setBusy(false);
     }
-  }, [notify]);
+  }, [notify, t]);
 
   useEffect(() => {
     void refreshDetect();
@@ -101,9 +104,9 @@ export default function RenpyPanel({ notify }: { notify: (t: string) => void }) 
       const d = await renpyInjectBridge(info?.pid, pickedRoot ?? detect?.root ?? info?.path);
       setDetect(d);
       if (d.root) setPickedRoot(d.root);
-      notify(d.message);
+      notify(localizeBackendMessage(t, d.message));
     } catch (e) {
-      notify(e instanceof Error ? e.message : String(e));
+      notify(localizeBackendError(t, e, "renpy.checking"));
     } finally {
       setBusy(false);
     }
@@ -120,7 +123,7 @@ export default function RenpyPanel({ notify }: { notify: (t: string) => void }) 
       setDrafts((d) => ({ ...d, [name]: formatVal(updated.value) }));
       notify(`✓ ${name} = ${formatVal(updated.value)}`);
     } catch (e) {
-      notify(e instanceof Error ? e.message : String(e));
+      notify(localizeBackendError(t, e, "renpy.checking"));
     } finally {
       setBusy(false);
     }
@@ -138,32 +141,28 @@ export default function RenpyPanel({ notify }: { notify: (t: string) => void }) 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-5">
       <p className="text-[10px] uppercase text-[#ffb7da]/75" style={{ letterSpacing: "0.3em" }}>
-        Этап 1 · Ren&apos;Py bridge
+        {t("renpy.stage")}
       </p>
-      <h2 className="mt-1 text-[20px] text-[#fbf5ff]">renpy.store по именам</h2>
-      <p className="mt-2 max-w-2xl text-[13px] font-light leading-relaxed text-[#cfc4ff]/55">
-        Сканирует запущенные процессы на папки <code className="text-[#ffd7ec]/80">game/</code> +{" "}
-        <code className="text-[#ffd7ec]/80">renpy/</code> / <code className="text-[#ffd7ec]/80">lib/</code> /{" "}
-        <code className="text-[#ffd7ec]/80">.rpa</code>. Можно указать папку игры вручную.
-      </p>
+      <h2 className="mt-1 text-[20px] text-[#fbf5ff]">{t("renpy.title")}</h2>
+      <p className="mt-2 max-w-2xl text-[13px] font-light leading-relaxed text-[#cfc4ff]/55">{t("renpy.blurb")}</p>
 
       <div className="mt-4 rounded-xl border border-white/[0.08] bg-black/25 px-4 py-3 text-[12px] text-[#e4dcff]/80">
         {detect ? (
           <>
-            <p>{detect.message}</p>
+            <p>{localizeBackendMessage(t, detect.message)}</p>
             {(pickedRoot || detect.root) && (
               <p className="mt-1 truncate font-mono text-[11px] text-[#cfc4ff]/45">
                 {pickedRoot ?? detect.root}
               </p>
             )}
             <p className="mt-2 text-[11px] text-[#cfc4ff]/50">
-              bridge: {detect.bridgeInstalled ? "файл есть" : "нет"} · socket:{" "}
-              {detect.bridgeAlive ? "живой" : "нет ответа"}
-              {detect.checked?.length ? ` · проверено путей: ${detect.checked.length}` : ""}
+              bridge: {detect.bridgeInstalled ? t("renpy.bridgeYes") : t("renpy.bridgeNo")} · socket:{" "}
+              {detect.bridgeAlive ? t("renpy.socketYes") : t("renpy.socketNo")}
+              {detect.checked?.length ? t("renpy.checked", { n: detect.checked.length }) : ""}
             </p>
           </>
         ) : (
-          <p>Проверка…</p>
+          <p>{t("renpy.checking")}</p>
         )}
       </div>
 
@@ -193,21 +192,21 @@ export default function RenpyPanel({ notify }: { notify: (t: string) => void }) 
 
       <div className="mt-4 flex flex-wrap gap-2">
         <Btn variant="ghost" disabled={busy} onClick={() => void refreshDetect()}>
-          Найти Ren&apos;Py
+          {t("renpy.find")}
         </Btn>
         <Btn variant="ghost" disabled={busy} onClick={() => void browseFolder()}>
-          Папка игры…
+          {t("renpy.folder")}
         </Btn>
         <Btn variant="primary" disabled={busy || !(pickedRoot || detect?.found)} onClick={() => void inject()}>
-          Установить bridge
+          {t("renpy.inject")}
         </Btn>
         <Btn variant="ghost" disabled={busy} onClick={() => void refreshVars()}>
-          Загрузить переменные
+          {t("renpy.load")}
         </Btn>
         <input
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          placeholder="Фильтр имён…"
+          placeholder={t("renpy.filter")}
           className={`${field} min-w-[160px] flex-1`}
         />
       </div>
@@ -216,16 +215,16 @@ export default function RenpyPanel({ notify }: { notify: (t: string) => void }) 
         {filtered.length === 0 ? (
           <p className="p-8 text-center text-[13px] text-[#cfc4ff]/45">
             {detect?.bridgeAlive
-              ? "Нет переменных или фильтр пуст — нажмите «Загрузить»"
-              : "Запустите игру → Найти / Папка игры → inject → полный рестарт → Загрузить"}
+              ? t("renpy.emptyAlive")
+              : t("renpy.empty")}
           </p>
         ) : (
           <div
             className="grid grid-cols-[1.2fr_1fr_72px] gap-2 border-b border-white/[0.06] px-3 py-2 text-[10px] uppercase text-[#cfc4ff]/40"
             style={{ letterSpacing: "0.2em" }}
           >
-            <span>Имя</span>
-            <span>Значение</span>
+            <span>{t("renpy.name")}</span>
+            <span>{t("renpy.value")}</span>
             <span />
           </div>
         )}
@@ -245,7 +244,7 @@ export default function RenpyPanel({ notify }: { notify: (t: string) => void }) 
               className={`${field} h-8 w-full font-mono text-[12px]`}
             />
             <Btn size="sm" disabled={busy} onClick={() => void apply(v.name)}>
-              Set
+              {t("renpy.set")}
             </Btn>
           </div>
         ))}

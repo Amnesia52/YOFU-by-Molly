@@ -1,6 +1,9 @@
 import { Binary, ChevronLeft, ChevronRight, Plus, RefreshCw, Star } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { VALUE_TYPES, fmtAddr, type ValueType } from "../../engine/memory";
+import { useI18n } from "../../i18n/I18nProvider";
+import type { MessageKey } from "../../i18n/messages";
+import { localizeBackendError } from "../../i18n/backend";
 import { readMemory, type MemoryDumpDto } from "../../native/bridge";
 import { Btn, field } from "./ui";
 
@@ -18,6 +21,7 @@ function normalizeAddr(raw: string) {
 
 /** Просмотрщик памяти в стиле YOFU — аналог Memory View из CE. */
 export default function MemoryTab({ initialAddr, onAddFavorite, onToast }: Props) {
+  const { t } = useI18n();
   const [addrInput, setAddrInput] = useState(initialAddr ?? "0x0");
   const [dump, setDump] = useState<MemoryDumpDto | null>(null);
   const [busy, setBusy] = useState(false);
@@ -38,12 +42,12 @@ export default function MemoryTab({ initialAddr, onAddFavorite, onToast }: Props
         setAddrInput(d.addr);
       } catch (e) {
         setDump(null);
-        onToast(e instanceof Error ? e.message : "Не удалось прочитать память");
+        onToast(localizeBackendError(t, e, "memory.readFail"));
       } finally {
         setBusy(false);
       }
     },
-    [addrInput, onToast],
+    [addrInput, onToast, t],
   );
 
   useEffect(() => {
@@ -79,7 +83,7 @@ export default function MemoryTab({ initialAddr, onAddFavorite, onToast }: Props
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-[180px] flex-1">
             <p className="mb-1.5 text-[10px] font-light uppercase text-[#cfc4ff]/55" style={{ letterSpacing: "0.26em" }}>
-              Адрес
+              {t("memory.addr")}
             </p>
             <input
               value={addrInput}
@@ -91,7 +95,7 @@ export default function MemoryTab({ initialAddr, onAddFavorite, onToast }: Props
             />
           </div>
           <Btn icon={<RefreshCw size={14} className={busy ? "animate-spin" : undefined} />} onClick={() => void load()} disabled={busy}>
-            Читать
+            {t("memory.read")}
           </Btn>
           <Btn icon={<ChevronLeft size={14} />} onClick={() => step(-256)} disabled={busy} title="-256" />
           <Btn icon={<ChevronRight size={14} />} onClick={() => step(256)} disabled={busy} title="+256" />
@@ -100,16 +104,16 @@ export default function MemoryTab({ initialAddr, onAddFavorite, onToast }: Props
         <div className="mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-white/[0.06] bg-black/20 p-3">
           <div className="min-w-[140px]">
             <p className="mb-1.5 text-[10px] font-light uppercase text-[#cfc4ff]/55" style={{ letterSpacing: "0.26em" }}>
-              Добавить вручную
+              {t("memory.manual")}
             </p>
             <select
               value={manualType}
               onChange={(e) => setManualType(e.target.value as ValueType)}
               className={`${field} w-full cursor-pointer`}
             >
-              {VALUE_TYPES.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.label}
+              {VALUE_TYPES.map((vt) => (
+                <option key={vt.id} value={vt.id}>
+                  {t(`scan.type.${vt.id}` as MessageKey)}
                 </option>
               ))}
             </select>
@@ -122,11 +126,11 @@ export default function MemoryTab({ initialAddr, onAddFavorite, onToast }: Props
               setManualLabelReady(true);
             }}
           >
-            В избранное
+            {t("memory.toFav")}
           </Btn>
           {manualLabelReady && (
             <span className="flex items-center gap-1 text-[11px] text-[#ffd04d]/80">
-              <Star size={12} /> укажите пометку в диалоге
+              <Star size={12} /> {t("memory.setLabel")}
             </span>
           )}
         </div>
@@ -136,14 +140,14 @@ export default function MemoryTab({ initialAddr, onAddFavorite, onToast }: Props
         {!dump && (
           <div className="mx-auto mt-10 max-w-[360px] text-center text-[13px] font-light leading-relaxed text-[#cfc4ff]/55">
             <Binary size={30} className="mx-auto mb-3 text-[#8fe3ff]/60" />
-            Memory View: введите адрес или кликните адрес в результатах скана.
+            {t("memory.help")}
           </div>
         )}
         {dump && (
           <div className="overflow-hidden rounded-xl border border-white/[0.07] bg-[#06041a]/70">
             <div className="flex items-center justify-between border-b border-white/[0.06] px-3 py-2 text-[10px] font-light uppercase text-[#cfc4ff]/45" style={{ letterSpacing: "0.22em" }}>
               <span>{fmtAddr(dump.addr)}</span>
-              <span>{dump.length} байт</span>
+              <span>{t("memory.bytes", { n: dump.length })}</span>
             </div>
             <div className="font-mono text-[12px] leading-6 text-[#d9ceff]/85">
               {rows.map((bytes, row) => {

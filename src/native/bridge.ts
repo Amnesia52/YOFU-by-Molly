@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import type { ScanMode, ValueType } from "../engine/memory";
+import { tNow } from "../i18n/messages";
 
 export const isTauri =
   typeof window !== "undefined" &&
@@ -162,8 +163,8 @@ export async function pickFile(filters?: { name: string; extensions: string[] }[
     multiple: false,
     directory: false,
     filters: filters ?? [
-      { name: "Сейвы и данные", extensions: ["bin", "sav", "dat", "save", "json", "txt"] },
-      { name: "Все файлы", extensions: ["*"] },
+      { name: tNow("files.saves"), extensions: ["bin", "sav", "dat", "save", "json", "txt"] },
+      { name: tNow("files.all"), extensions: ["*"] },
     ],
   });
   if (!selected || Array.isArray(selected)) return null;

@@ -1,9 +1,21 @@
-import { StrictMode } from "react";
+import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App";
 import OrbOverlay from "./components/app/OrbOverlay";
 import PanelShell from "./components/app/PanelShell";
+import { I18nProvider } from "./i18n/I18nProvider";
+import { readLang } from "./i18n/lang";
+
+readLang();
+
+function Root({ children }: { children: ReactNode }) {
+  return (
+    <StrictMode>
+      <I18nProvider>{children}</I18nProvider>
+    </StrictMode>
+  );
+}
 
 async function boot() {
   let label = "";
@@ -24,9 +36,9 @@ async function boot() {
     clear(document.body);
     clear(document.getElementById("root"));
     createRoot(document.getElementById("root")!).render(
-      <StrictMode>
+      <Root>
         <OrbOverlay />
-      </StrictMode>,
+      </Root>,
     );
     return;
   }
@@ -35,17 +47,17 @@ async function boot() {
     document.documentElement.style.background = "#06041a";
     document.body.style.background = "#06041a";
     createRoot(document.getElementById("root")!).render(
-      <StrictMode>
+      <Root>
         <PanelShell />
-      </StrictMode>,
+      </Root>,
     );
     return;
   }
 
   createRoot(document.getElementById("root")!).render(
-    <StrictMode>
+    <Root>
       <App />
-    </StrictMode>,
+    </Root>,
   );
 }
 

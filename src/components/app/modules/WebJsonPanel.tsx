@@ -19,6 +19,8 @@ import {
   type WebSaveHitDto,
   type WebVarDto,
 } from "../../../native/bridge";
+import { localizeBackendError, localizeBackendMessage } from "../../../i18n/backend";
+import { useI18n } from "../../../i18n/I18nProvider";
 import { Btn, field } from "../ui";
 
 type Mode = "live" | "saves";
@@ -49,6 +51,7 @@ function emptyUi() {
 }
 
 export default function WebJsonPanel({ notify }: { notify: (t: string) => void }) {
+  const { t } = useI18n();
   const [detect, setDetect] = useState<WebDetectDto | null>(null);
   const [root, setRoot] = useState<string | null>(null);
   const [exe, setExe] = useState<string | null>(null);
@@ -114,9 +117,9 @@ export default function WebJsonPanel({ notify }: { notify: (t: string) => void }
         if (primary?.pid != null) setPid(primary.pid);
         else if ((asManual || manualPick) && info?.pid) setPid(info.pid);
         if (phase === "needs_bridge" || phase === "needs_cdp") setPhase("idle");
-        notify(d.message);
+        notify(localizeBackendMessage(t, d.message));
       } catch (e) {
-        notify(e instanceof Error ? e.message : String(e));
+        notify(localizeBackendError(t, e, "web.connectFail"));
       } finally {
         setBusy(false);
       }
@@ -222,7 +225,8 @@ export default function WebJsonPanel({ notify }: { notify: (t: string) => void }
           },
     );
     const n = await loadVars(r.mode === "hook" ? "hook" : "cdp", r.port);
-    notify(`${r.message} · vars: ${n}${r.title ? ` · ${r.title}` : ""}`);
+    const msg = localizeBackendMessage(t, r.message);
+    notify(r.title ? t("web.varsToastTitle", { msg, n, title: r.title }) : t("web.varsToast", { msg, n }));
   };
 
   const rememberTarget = (r: NwConnectResultDto, opts?: { bindPort?: boolean }) => {
@@ -259,14 +263,14 @@ export default function WebJsonPanel({ notify }: { notify: (t: string) => void }
         rememberTarget(r, { bindPort: false });
         setPhase("needs_cdp");
         setConnMode(null);
-        notify(r.message);
+        notify(localizeBackendMessage(t, r.message));
         return;
       }
       if (r.mode === "needs_bridge") {
         rememberTarget(r, { bindPort: false });
         setPhase("needs_bridge");
         setConnMode(null);
-        notify(r.message);
+        notify(localizeBackendMessage(t, r.message));
         return;
       }
       // CDP HTTP есть, но webSocketDebuggerUrl ещё нет — мост не предлагаем
@@ -274,14 +278,14 @@ export default function WebJsonPanel({ notify }: { notify: (t: string) => void }
         rememberTarget(r);
         setPhase("idle");
         setConnMode(null);
-        notify(r.message || "Подключение не удалось");
+        notify(localizeBackendMessage(t, r.message) || t("web.connectFail"));
         return;
       }
       await applyConnected(r);
     } catch (e) {
       setPhase("idle");
       setConnMode(null);
-      notify(e instanceof Error ? e.message : String(e));
+      notify(localizeBackendError(t, e, "web.connectFail"));
     } finally {
       setBusy(false);
     }
@@ -300,18 +304,18 @@ export default function WebJsonPanel({ notify }: { notify: (t: string) => void }
       if (r.mode === "needs_bridge") {
         rememberTarget(r);
         setPhase("needs_bridge");
-        notify(r.message);
+        notify(localizeBackendMessage(t, r.message));
         return;
       }
       if (r.mode === "cdp_incomplete" || !r.ok) {
         rememberTarget(r);
         setPhase("idle");
-        notify(r.message || "Не удалось включить CDP");
+        notify(localizeBackendMessage(t, r.message) || t("web.cdpFail"));
         return;
       }
       await applyConnected(r);
     } catch (e) {
-      notify(e instanceof Error ? e.message : String(e));
+      notify(localizeBackendError(t, e, "web.cdpFail"));
     } finally {
       setBusy(false);
     }
@@ -328,12 +332,12 @@ export default function WebJsonPanel({ notify }: { notify: (t: string) => void }
       const exePath = root ?? exe ?? info?.path ?? null;
       const r = await nwActivateLive(pid ?? info?.pid, exePath, false);
       if (!r.ok) {
-        notify(r.message || "Не удалось установить мост");
+        notify(localizeBackendMessage(t, r.message) || t("web.bridgeFail"));
         return;
       }
       await applyConnected(r);
     } catch (e) {
-      notify(e instanceof Error ? e.message : String(e));
+      notify(localizeBackendError(t, e, "web.bridgeFail"));
     } finally {
       setBusy(false);
     }
@@ -346,10 +350,10 @@ export default function WebJsonPanel({ notify }: { notify: (t: string) => void }
     try {
       const r = await purgeHooks();
       resetToInitialState();
-      notify(r?.message ?? "Сброс · хуки сняты");
+      notify(r?.message ? localizeBackendMessage(t, r.message) : t("web.hooksCleared"));
       await refreshDetect();
     } catch (e) {
-      notify(e instanceof Error ? e.message : String(e));
+      notify(localizeBackendError(t, e, "web.connectFail"));
     } finally {
       setBusy(false);
     }
@@ -361,10 +365,10 @@ export default function WebJsonPanel({ notify }: { notify: (t: string) => void }
     try {
       const via: ConnMode = connMode ?? (port === 19222 ? "hook" : "cdp");
       const n = await loadVars(via, port);
-      notify(`Scout: ${n} · ${via ?? "?"}`);
+      notify(t("web.scoutToast", { n, via: via ?? "?" }));
     } catch (e) {
       setVars([]);
-      notify(e instanceof Error ? e.message : String(e));
+      notify(localizeBackendError(t, e, "web.connectFail"));
     } finally {
       setBusy(false);
     }
@@ -390,7 +394,7 @@ export default function WebJsonPanel({ notify }: { notify: (t: string) => void }
       setDrafts((d) => ({ ...d, [name]: formatVal(updated.value) }));
       notify(`✓ ${name} = ${formatVal(updated.value)}`);
     } catch (e) {
-      notify(e instanceof Error ? e.message : String(e));
+      notify(localizeBackendError(t, e, "web.connectFail"));
     } finally {
       setBusy(false);
     }
@@ -399,7 +403,7 @@ export default function WebJsonPanel({ notify }: { notify: (t: string) => void }
   const loadSaves = async () => {
     if (busy) return;
     if (!root && !pid) {
-      notify("Сначала Найти / Папка игры — полный диск не сканируем");
+      notify(t("web.needRoot"));
       return;
     }
     setBusy(true);
@@ -408,9 +412,9 @@ export default function WebJsonPanel({ notify }: { notify: (t: string) => void }
       const list = await webFindSaves(root, pid ?? info?.pid);
       setSaves(list);
       setMode("saves");
-      notify(list.length ? `Сейвов: ${list.length}` : "Сейвы рядом с игрой не найдены");
+      notify(list.length ? t("web.savesN", { n: list.length }) : t("web.noSaves"));
     } catch (e) {
-      notify(e instanceof Error ? e.message : String(e));
+      notify(localizeBackendError(t, e, "web.connectFail"));
     } finally {
       setBusy(false);
     }
@@ -423,9 +427,9 @@ export default function WebJsonPanel({ notify }: { notify: (t: string) => void }
       setSavePath(p);
       setSaveRows(flattenJson(raw));
       setMode("saves");
-      notify(`Открыт ${p.split(/[/\\]/).pop()}`);
+      notify(t("web.opened", { name: p.split(/[/\\]/).pop() ?? p }));
     } catch (e) {
-      notify(e instanceof Error ? e.message : String(e));
+      notify(localizeBackendError(t, e, "web.connectFail"));
     } finally {
       setBusy(false);
     }
@@ -446,41 +450,39 @@ export default function WebJsonPanel({ notify }: { notify: (t: string) => void }
       <p className="text-[10px] uppercase text-[#ffb7da]/75" style={{ letterSpacing: "0.3em" }}>
         Web / JSON Inspector
       </p>
-      <h2 className="mt-1 text-[20px] text-[#fbf5ff]">CDP · state · сейвы</h2>
-      <p className="mt-2 max-w-2xl text-[13px] font-light leading-relaxed text-[#cfc4ff]/55">
-        Connect: сначала CDP (<code className="text-[#ffd7ec]/80">/json/list</code>
-        ), при необходимости — флаги в package.json. JS-мост только если CDP недоступен.
-      </p>
+      <h2 className="mt-1 text-[20px] text-[#fbf5ff]">{t("web.title")}</h2>
+      <p className="mt-2 max-w-2xl text-[13px] font-light leading-relaxed text-[#cfc4ff]/55">{t("web.blurb")}</p>
 
       <div className="mt-4 rounded-xl border border-white/[0.08] bg-black/25 px-4 py-3 text-[12px] text-[#e4dcff]/80">
         {detect ? (
           <>
-            <p>{detect.message}</p>
+            <p>{localizeBackendMessage(t, detect.message)}</p>
             {targetTitle && <p className="mt-1 text-[12px] text-[#ffd7ec]/70">{targetTitle}</p>}
             {root && <p className="mt-1 truncate font-mono text-[11px] text-[#cfc4ff]/45">{root}</p>}
             <p className="mt-2 text-[11px] text-[#cfc4ff]/50">
-              phase: {phase} · link:{" "}
-              {connMode ? `${connMode}:${port}` : detect.cdpAlive ? `cdp:${detect.cdpPort}` : "нет"} ·
-              engine: {engine}
+              {t("web.statusLine", {
+                phase,
+                link: connMode ? `${connMode}:${port}` : detect.cdpAlive ? `cdp:${detect.cdpPort}` : t("web.none"),
+                engine,
+              })}
             </p>
           </>
         ) : (
-          <p>Выберите окно / папку игры</p>
+          <p>{t("web.pick")}</p>
         )}
       </div>
 
       {phase === "needs_cdp" && (
         <div className="mt-3 rounded-xl border border-[#7dd3fc]/35 bg-[#7dd3fc]/10 px-4 py-3">
           <p className="text-[13px] text-[#e0f2fe]">
-            Первый запуск с этой игрой: в package.json записан --remote-debugging-port=9222
-            (навсегда). Нужен один перезапуск — дальше Connect без рестарта.
+            {t("web.cdpBanner")}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Btn variant="primary" disabled={busy} onClick={() => void enableCdpAndRestart()}>
-              Включить CDP и перезапустить
+              {t("web.enableCdp")}
             </Btn>
             <Btn variant="ghost" disabled={busy} onClick={() => setPhase("idle")}>
-              Отмена
+              {t("web.cancel")}
             </Btn>
           </div>
         </div>
@@ -489,15 +491,14 @@ export default function WebJsonPanel({ notify }: { notify: (t: string) => void }
       {phase === "needs_bridge" && (
         <div className="mt-3 rounded-xl border border-[#ff5fae]/35 bg-[#ff5fae]/10 px-4 py-3">
           <p className="text-[13px] text-[#ffd7ec]">
-            CDP не отвечает (сборка, похоже, не отдаёт DevTools). Установите локальный JS-мост
-            (orb_hook.js) — нужен перезапуск приложения.
+            {t("web.bridgeBanner")}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Btn variant="primary" disabled={busy} onClick={() => void installBridgeAndRestart()}>
-              Установить мост и перезапустить
+              {t("web.installBridge")}
             </Btn>
             <Btn variant="ghost" disabled={busy} onClick={() => setPhase("idle")}>
-              Отмена
+              {t("web.cancel")}
             </Btn>
           </div>
         </div>
@@ -531,27 +532,27 @@ export default function WebJsonPanel({ notify }: { notify: (t: string) => void }
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Btn variant="ghost" disabled={busy} onClick={() => void refreshDetect()}>
-          Найти
+          {t("web.find")}
         </Btn>
         <Btn variant="ghost" disabled={busy} onClick={() => void browse()}>
-          Папка…
+          {t("web.folder")}
         </Btn>
         <Btn variant="primary" disabled={busy} onClick={() => void connect()}>
-          Connect
+          {t("web.connect")}
         </Btn>
         <Btn variant="ghost" disabled={busy || phase !== "connected"} onClick={() => void scout()}>
-          Scout
+          {t("web.scout")}
         </Btn>
         <Btn variant="ghost" disabled={busy} onClick={() => void loadSaves()}>
-          Сейвы
+          {t("web.saves")}
         </Btn>
         <Btn variant="ghost" disabled={busy} onClick={() => void clearHooks()}>
-          Снять хуки
+          {t("web.clearHooks")}
         </Btn>
         <input
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          placeholder="Фильтр…"
+          placeholder={t("web.filter")}
           className={`${field} min-w-[140px] flex-1`}
         />
       </div>
@@ -562,7 +563,7 @@ export default function WebJsonPanel({ notify }: { notify: (t: string) => void }
           className={mode === "live" ? "text-[#ffd7ec]" : "hover:text-white"}
           onClick={() => setMode("live")}
         >
-          Live
+          {t("web.live")}
         </button>
         <span>·</span>
         <button
@@ -570,7 +571,7 @@ export default function WebJsonPanel({ notify }: { notify: (t: string) => void }
           className={mode === "saves" ? "text-[#ffd7ec]" : "hover:text-white"}
           onClick={() => setMode("saves")}
         >
-          Saves
+          {t("web.savesTab")}
         </button>
       </div>
 
@@ -580,18 +581,18 @@ export default function WebJsonPanel({ notify }: { notify: (t: string) => void }
             {filtered.length === 0 ? (
               <p className="p-8 text-center text-[13px] text-[#cfc4ff]/45">
                 {phase === "needs_cdp"
-                  ? "Включите CDP и перезапустите приложение"
+                  ? t("web.needCdp")
                   : phase === "needs_bridge"
-                    ? "CDP недоступен — установите локальный мост"
-                    : "Найти → Connect — сначала CDP, иначе мост"}
+                    ? t("web.needBridge")
+                    : t("web.flow")}
               </p>
             ) : (
               <div
                 className="grid grid-cols-[1.2fr_1fr_72px] gap-2 border-b border-white/[0.06] px-3 py-2 text-[10px] uppercase text-[#cfc4ff]/40"
                 style={{ letterSpacing: "0.2em" }}
               >
-                <span>Имя</span>
-                <span>Значение</span>
+                <span>{t("web.name")}</span>
+                <span>{t("web.value")}</span>
                 <span />
               </div>
             )}
@@ -613,7 +614,7 @@ export default function WebJsonPanel({ notify }: { notify: (t: string) => void }
                   className={`${field} h-8 w-full font-mono text-[12px]`}
                 />
                 <Btn size="sm" disabled={busy} onClick={() => void apply(v.name)}>
-                  Set
+                  {t("web.set")}
                 </Btn>
               </div>
             ))}
@@ -639,7 +640,7 @@ export default function WebJsonPanel({ notify }: { notify: (t: string) => void }
             )}
             {saveRows.length === 0 ? (
               <p className="p-8 text-center text-[13px] text-[#cfc4ff]/45">
-                «Сейвы» — список JSON/rpgsave рядом с игрой и в AppData
+                {t("web.savesHint")}
               </p>
             ) : (
               saveRows.map((row) => (

@@ -45,10 +45,10 @@ export const emptyScan: ScanState = {
 };
 
 export const VALUE_TYPES: { id: ValueType; label: string }[] = [
-  { id: "byte", label: "1 байт" },
-  { id: "int16", label: "2 байта" },
-  { id: "int", label: "4 байта" },
-  { id: "int64", label: "8 байт" },
+  { id: "byte", label: "byte" },
+  { id: "int16", label: "int16" },
+  { id: "int", label: "int" },
+  { id: "int64", label: "int64" },
   { id: "float", label: "Float" },
   { id: "double", label: "Double" },
 ];

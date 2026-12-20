@@ -1,5 +1,6 @@
 import { Btn } from "../ui";
 import type { YofuSettings } from "../../../hooks/useStore";
+import { useI18n } from "../../../i18n/I18nProvider";
 
 export default function SettingsPanel({
   settings,
@@ -10,21 +11,20 @@ export default function SettingsPanel({
   onChange: (patch: Partial<YofuSettings>) => void;
   notify: (t: string) => void;
 }) {
+  const { t } = useI18n();
   return (
     <div className="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto p-5">
-      <p className="text-[10px] uppercase tracking-[0.28em] text-[#9AA0A6]">Настройки</p>
+      <p className="text-[10px] uppercase tracking-[0.28em] text-[#9AA0A6]">{t("settings.title")}</p>
       <h2 className="mt-1 text-[20px] font-medium tracking-[-0.02em] text-[#E8EAED]">YOFU</h2>
       <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-[#9AA0A6]">
-        Автодетект смотрит только корень exe и фиксированные маркеры, затем DLL процесса — без полного обхода диска.
+        {t("settings.blurb")}
       </p>
 
       <div className="mt-6 max-w-lg space-y-3">
         <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#1E2028] px-4 py-3">
           <div>
-            <p className="text-[14px] font-medium text-[#E8EAED]">Автовыбор инструмента</p>
-            <p className="mt-0.5 text-[12px] text-[#9AA0A6]">
-              При подключении игры открывать Ren&apos;Py / Web / Unity / сканер по сигнатурам
-            </p>
+            <p className="text-[14px] font-medium text-[#E8EAED]">{t("settings.auto")}</p>
+            <p className="mt-0.5 text-[12px] text-[#9AA0A6]">{t("settings.autoHint")}</p>
           </div>
           <button
             type="button"
@@ -33,7 +33,7 @@ export default function SettingsPanel({
             onClick={() => {
               const next = !settings.autoDetectEngine;
               onChange({ autoDetectEngine: next });
-              notify(next ? "Автодетект включён" : "Автодетект выключен — выбирайте вручную");
+              notify(next ? t("settings.autoOn") : t("settings.autoOff"));
             }}
             className={`relative h-7 w-12 shrink-0 rounded-full transition ${
               settings.autoDetectEngine ? "bg-[#A78BFA]" : "bg-white/15"
@@ -48,7 +48,7 @@ export default function SettingsPanel({
         </label>
 
         <div className="rounded-xl border border-white/[0.08] bg-[#1E2028] px-4 py-3 text-[12px] text-[#9AA0A6]">
-          <p className="font-medium text-[#E8EAED]">Маркеры (корень)</p>
+          <p className="font-medium text-[#E8EAED]">{t("settings.markers")}</p>
           <ul className="mt-2 list-inside list-disc space-y-1">
             <li>Ren&apos;Py → renpy/ + game/</li>
             <li>RPG Maker → rpg_core.js / rmmz_core.js</li>
@@ -63,10 +63,10 @@ export default function SettingsPanel({
           variant="ghost"
           onClick={() => {
             onChange({ autoDetectEngine: true });
-            notify("Сброшено к умолчанию");
+            notify(t("settings.resetDone"));
           }}
         >
-          Сбросить настройки
+          {t("settings.reset")}
         </Btn>
       </div>
     </div>

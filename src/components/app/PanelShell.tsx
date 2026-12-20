@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { emptyScan, type ScanState } from "../../engine/memory";
 import type { Game } from "../../engine/games";
 import { useFavorites } from "../../hooks/useStore";
+import { useI18n } from "../../i18n/I18nProvider";
 import {
   collapsePanelToOrb,
   getSessionInfo,
@@ -27,6 +28,7 @@ function gameFromSession(info: SessionInfo): Game {
 
 /** Отдельное окно панели, привязанное к Orb (не внутри main). */
 export default function PanelShell() {
+  const { t } = useI18n();
   const [game, setGame] = useState<Game | null>(null);
   const [scan, setScan] = useState<ScanState>(emptyScan);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
@@ -99,20 +101,20 @@ export default function PanelShell() {
   };
 
   if (!ready) {
-    return <div className="yofu-studio grid h-screen place-items-center bg-[#121316] text-[#9AA0A6]">YOFU…</div>;
+    return <div className="yofu-studio grid h-screen place-items-center bg-[#121316] text-[#9AA0A6]">{t("shell.loading")}</div>;
   }
 
   if (!game) {
     return (
       <div className="yofu-studio grid h-screen place-items-center bg-[#121316] p-8 text-center">
         <div>
-          <p className="text-[13px] text-[#E8EAED]">Нет активной сессии</p>
+          <p className="text-[13px] text-[#E8EAED]">{t("shell.noSession")}</p>
           <button
             type="button"
             className="mt-4 rounded-lg border border-white/[0.08] px-4 py-2 text-[12px] text-[#A78BFA]"
             onClick={() => void showMain().then(() => hidePanelWindow())}
           >
-            Открыть YOFU
+            {t("shell.open")}
           </button>
         </div>
       </div>

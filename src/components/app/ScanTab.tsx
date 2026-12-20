@@ -9,6 +9,9 @@ import {
   type ValueType,
 } from "../../engine/memory";
 import type { LiveMap } from "../../hooks/useLiveMap";
+import { useI18n } from "../../i18n/I18nProvider";
+import type { MessageKey } from "../../i18n/messages";
+import { localizeBackendError, localizeBackendMessage } from "../../i18n/backend";
 import { firstScan, nextScan } from "../../native/bridge";
 import LiveValue from "./LiveValue";
 import { Btn, IconBtn, field } from "./ui";
@@ -24,23 +27,16 @@ interface Props {
   bumpLive: () => void;
 }
 
-const MODES_FIRST: [ScanMode, string][] = [
-  ["exact", "Точное значение"],
-  ["bigger", "Больше чем"],
-  ["smaller", "Меньше чем"],
-  ["between", "Между…"],
-  ["unknown", "Неизвестное значение"],
-];
-
-const MODES_NEXT: [ScanMode, string][] = [
-  ["exact", "Точное значение"],
-  ["bigger", "Больше чем"],
-  ["smaller", "Меньше чем"],
-  ["between", "Между…"],
-  ["increased", "Увеличилось"],
-  ["decreased", "Уменьшилось"],
-  ["changed", "Изменилось"],
-  ["unchanged", "Не изменилось"],
+const MODES_FIRST: ScanMode[] = ["exact", "bigger", "smaller", "between", "unknown"];
+const MODES_NEXT: ScanMode[] = [
+  "exact",
+  "bigger",
+  "smaller",
+  "between",
+  "increased",
+  "decreased",
+  "changed",
+  "unchanged",
 ];
 
 function needsPrimary(mode: ScanMode) {
@@ -61,6 +57,7 @@ export default function ScanTab({
   onToast,
   bumpLive,
 }: Props) {
+  const { t } = useI18n();
   const modes = scan.scanned ? MODES_NEXT : MODES_FIRST;
   const need1 = needsPrimary(scan.mode);
   const need2 = needsSecondary(scan.mode);
@@ -99,23 +96,21 @@ export default function ScanTab({
       }));
 
       if (result.note) {
-        onToast(result.note);
+        onToast(localizeBackendMessage(t, result.note));
       } else if (result.truncated) {
-        onToast(`Много адресов (~${result.count}). На экране ${result.hits.length}. Сужайте Next Scan`);
+        onToast(t("scan.tooMany", { count: result.count, shown: result.hits.length }));
       } else if (wasFirst && nextMode === "exact") {
-        onToast(
-          `Найдено ${result.count}. Получите валюту в игре → введите НОВОЕ число → Следующий скан`,
-        );
+        onToast(t("scan.foundExact", { count: result.count }));
       } else if (wasFirst) {
-        onToast(`Найдено ${result.count}. Измените значение в игре → Следующий скан`);
+        onToast(t("scan.foundNext", { count: result.count }));
       }
     } catch (e) {
       setScan((s) => ({
         ...s,
         busy: false,
-        error: e instanceof Error ? e.message : String(e),
+        error: localizeBackendError(t, e, "scan.error"),
       }));
-      onToast(e instanceof Error ? e.message : "Ошибка скана");
+      onToast(localizeBackendError(t, e, "scan.error"));
     }
   };
 
@@ -125,7 +120,7 @@ export default function ScanTab({
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div>
             <p className="mb-1.5 text-[10px] font-light uppercase text-[#cfc4ff]/55" style={{ letterSpacing: "0.26em" }}>
-              Значение
+              {t("scan.value")}
             </p>
             <input
               value={scan.value}
@@ -135,9 +130,9 @@ export default function ScanTab({
               placeholder={
                 need1
                   ? scan.scanned
-                    ? "новое значение из игры"
-                    : "число из игры"
-                  : "не требуется для этого режима"
+                    ? t("scan.placeholderNew")
+                    : t("scan.placeholderNum")
+                  : t("scan.placeholderNone")
               }
               inputMode="decimal"
               autoComplete="off"
@@ -146,20 +141,20 @@ export default function ScanTab({
           </div>
           <div>
             <p className="mb-1.5 text-[10px] font-light uppercase text-[#cfc4ff]/55" style={{ letterSpacing: "0.26em" }}>
-              До (между)
+              {t("scan.to")}
             </p>
             <input
               value={scan.value2}
               onChange={(e) => setScan({ ...scan, value2: e.target.value })}
               disabled={!need2 || scan.busy}
-              placeholder={need2 ? "верхняя граница" : "—"}
+              placeholder={need2 ? t("scan.upper") : "—"}
               inputMode="decimal"
               className={`${field} w-full font-mono`}
             />
           </div>
           <div>
             <p className="mb-1.5 text-[10px] font-light uppercase text-[#cfc4ff]/55" style={{ letterSpacing: "0.26em" }}>
-              Тип значения
+              {t("scan.type")}
             </p>
             <select
               value={scan.type}
@@ -167,16 +162,16 @@ export default function ScanTab({
               onChange={(e) => setScan({ ...scan, type: e.target.value as ValueType })}
               className={`${field} w-full cursor-pointer`}
             >
-              {VALUE_TYPES.map((t) => (
-                <option key={t.id} value={t.id} className="bg-[#12102a] text-[#f1eaff]">
-                  {t.label}
+              {VALUE_TYPES.map((vt) => (
+                <option key={vt.id} value={vt.id} className="bg-[#12102a] text-[#f1eaff]">
+                  {t(`scan.type.${vt.id}` as MessageKey)}
                 </option>
               ))}
             </select>
           </div>
           <div>
             <p className="mb-1.5 text-[10px] font-light uppercase text-[#cfc4ff]/55" style={{ letterSpacing: "0.26em" }}>
-              Условие скана
+              {t("scan.mode")}
             </p>
             <select
               value={scan.mode}
@@ -184,9 +179,9 @@ export default function ScanTab({
               onChange={(e) => setScan({ ...scan, mode: e.target.value as ScanMode })}
               className={`${field} w-full cursor-pointer`}
             >
-              {modes.map(([v, l]) => (
-                <option key={v} value={v} className="bg-[#12102a] text-[#f1eaff]">
-                  {l}
+              {modes.map((mode) => (
+                <option key={mode} value={mode} className="bg-[#12102a] text-[#f1eaff]">
+                  {t(`scan.mode.${mode}` as MessageKey)}
                 </option>
               ))}
             </select>
@@ -195,15 +190,15 @@ export default function ScanTab({
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Btn variant="primary" icon={<ScanSearch size={15} />} onClick={() => void run()} disabled={!canScan}>
-            {scan.busy ? "Сканирование…" : scan.scanned ? "Следующий скан" : "Первый скан"}
+            {scan.busy ? t("scan.scanning") : scan.scanned ? t("scan.next") : t("scan.first")}
           </Btn>
           {scan.scanned && (
             <Btn icon={<RotateCcw size={14} />} onClick={() => setScan(emptyScan)} disabled={scan.busy}>
-              Новый поиск
+              {t("scan.new")}
             </Btn>
           )}
           <p className="ml-auto text-[11px] font-light text-[#cfc4ff]/45" style={{ letterSpacing: "0.12em" }}>
-            Как в CE: сужайте список после изменений в игре
+            {t("scan.hint")}
           </p>
         </div>
       </div>
@@ -212,21 +207,21 @@ export default function ScanTab({
         <span>
           {scan.scanned ? (
             <>
-              Найдено: <b className="font-normal text-[#ffd7ec]">{scan.count}</b>
-              {scan.hits.length < scan.count && ` · на экране ${scan.hits.length}`}
-              {scan.regions > 0 && ` · регионов ${scan.regions}`}
+              {t("scan.found")} <b className="font-normal text-[#ffd7ec]">{scan.count}</b>
+              {scan.hits.length < scan.count && t("scan.onScreen", { n: scan.hits.length })}
+              {scan.regions > 0 && t("scan.regions", { n: scan.regions })}
             </>
           ) : (
-            "Результатов пока нет"
+            t("scan.noResults")
           )}
         </span>
-        {scan.error && <span className="text-[#ff9aa6]/90">{scan.error}</span>}
+        {scan.error && <span className="text-[#ff9aa6]/90">{localizeBackendMessage(t, scan.error)}</span>}
       </div>
 
       <div className="grid grid-cols-[1.1fr_1.1fr_1fr_44px] gap-2 border-b border-white/[0.06] px-4 pb-2 text-[10px] font-light uppercase text-[#cfc4ff]/40" style={{ letterSpacing: "0.26em" }}>
-        <span>Адрес</span>
-        <span>Значение · live</span>
-        <span>Было</span>
+        <span>{t("scan.addr")}</span>
+        <span>{t("scan.valueLive")}</span>
+        <span>{t("scan.prev")}</span>
         <span />
       </div>
 
@@ -234,14 +229,12 @@ export default function ScanTab({
         {!scan.scanned && (
           <div className="mx-auto mt-8 max-w-[400px] text-center text-[13px] font-light leading-relaxed text-[#cfc4ff]/55">
             <ScanSearch size={30} className="mx-auto mb-3 text-[#ff9bd0]/60" />
-            Как в Cheat Engine: ищем значение в <b className="font-normal text-[#ffd7ec]">RAM процесса</b>.
-            Введите число из игры → Первый скан → измените его в игре → Следующий скан → ★ в избранное.
-            Если 0 результатов — запустите YOFU от администратора.
+            {t("scan.help")}
           </div>
         )}
         {scan.scanned && scan.count === 0 && (
           <p className="mt-10 text-center text-[13px] font-light text-[#ff9aa6]/80">
-            Ничего не найдено. Нажмите «Новый поиск».
+            {t("scan.empty")}
           </p>
         )}
         {scan.hits.map((h) => {
@@ -255,7 +248,7 @@ export default function ScanTab({
                 type="button"
                 onClick={() => onBrowseMemory(h.addr)}
                 className="cursor-pointer truncate text-left font-mono text-[12px] text-[#d9ceff]/75 transition hover:text-[#ffd7ec]"
-                title="Открыть в просмотрщике памяти"
+                title={t("scan.openMem")}
               >
                 {fmtAddr(h.addr)}
               </button>
@@ -263,7 +256,7 @@ export default function ScanTab({
               <span className="px-2 font-mono text-[12px] tabular-nums text-[#cfc4ff]/40">{fmtValue(h.prev, scan.type)}</span>
               <IconBtn
                 onClick={() => onStar(h.addr, scan.type)}
-                title={fav ? "Уже в избранном" : "Добавить в избранное"}
+                title={fav ? t("scan.alreadyFav") : t("scan.addFav")}
                 className={fav ? "!text-[#ffd04d]" : "hover:!text-[#ffd04d]"}
               >
                 <Star size={16} fill={fav ? "currentColor" : "none"} />

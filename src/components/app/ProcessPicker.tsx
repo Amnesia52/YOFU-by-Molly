@@ -1,6 +1,8 @@
 import { FolderOpen, RefreshCw, Search, ShieldAlert, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type Ref } from "react";
 import { makeProcessTarget, type Game } from "../../engine/games";
+import { localizeBackendError, localizeBackendMessage } from "../../i18n/backend";
+import { useI18n } from "../../i18n/I18nProvider";
 import { getFileIcon, listProcesses } from "../../native/bridge";
 import { Btn, IconBtn, field, glass } from "./ui";
 
@@ -16,6 +18,7 @@ interface Props {
 type FilterMode = "windows" | "all";
 
 export default function ProcessPicker({ files, initialSelected, connecting, onClose, onBrowse, onConnect }: Props) {
+  const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string | null>(initialSelected);
   const [live, setLive] = useState<Game[]>([]);
@@ -45,7 +48,7 @@ export default function ProcessPicker({ files, initialSelected, connecting, onCl
       }
       const list = [...byPid.values()];
       setLive(list);
-      if (list.length === 0) setError("Система не вернула процессы. Запустите YOFU от администратора.");
+      if (list.length === 0) setError(t("picker.emptyAdmin"));
 
       // иконки подгружаем фоном (сначала процессы с окнами)
       void (async () => {
@@ -61,7 +64,7 @@ export default function ProcessPicker({ files, initialSelected, connecting, onCl
       })();
     } catch (e) {
       setLive([]);
-      setError(e instanceof Error ? e.message : String(e));
+      setError(localizeBackendError(t, e, "picker.emptyAdmin"));
     } finally {
       setLoadingLive(false);
     }
@@ -119,17 +122,17 @@ export default function ProcessPicker({ files, initialSelected, connecting, onCl
         <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-4">
           <div>
             <h2 className="font-mincho text-[18px] text-[#fdf3ff]" style={{ letterSpacing: "0.2em" }}>
-              Выбор цели
+              {t("picker.title")}
             </h2>
             <p className="mt-1 text-[11px] font-light text-[#cfc4ff]/55" style={{ letterSpacing: "0.14em" }}>
-              Процессы: {processes.length} · Файлы: {fileList.length}
+              {t("picker.counts", { procs: processes.length, files: fileList.length })}
             </p>
           </div>
           <div className="flex items-center gap-1">
-            <IconBtn onClick={() => void refreshLive()} disabled={connecting || loadingLive} title="Обновить">
+            <IconBtn onClick={() => void refreshLive()} disabled={connecting || loadingLive} title={t("picker.refresh")}>
               <RefreshCw size={15} className={loadingLive ? "animate-spin" : undefined} />
             </IconBtn>
-            <IconBtn onClick={onClose} disabled={connecting} title="Закрыть">
+            <IconBtn onClick={onClose} disabled={connecting} title={t("picker.close")}>
               <X size={17} />
             </IconBtn>
           </div>
@@ -148,7 +151,7 @@ export default function ProcessPicker({ files, initialSelected, connecting, onCl
             </p>
             <p className="max-w-[420px] truncate text-center text-[11px] font-light text-[#cfc4ff]/55">{current.path || current.exe}</p>
             <p className="text-[12px] font-light text-[#d9ceff]/70" style={{ letterSpacing: "0.18em" }}>
-              {current.kind === "process" ? "Подключение · Orb появится на экране игры…" : "Чтение файла…"}
+              {current.kind === "process" ? t("picker.connectingOrb") : t("picker.readingFile")}
             </p>
           </div>
         ) : (
@@ -160,15 +163,15 @@ export default function ProcessPicker({ files, initialSelected, connecting, onCl
                   autoFocus
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Имя, PID или путь…"
+                  placeholder={t("picker.search")}
                   className={`${field} w-full pl-9`}
                 />
               </div>
               <div className="flex rounded-xl bg-black/25 p-1">
                 {(
                   [
-                    ["windows", "С окном"],
-                    ["all", "Все"],
+                    ["windows", t("picker.withWindow")],
+                    ["all", t("picker.all")],
                   ] as const
                 ).map(([id, label]) => (
                   <button
@@ -186,16 +189,16 @@ export default function ProcessPicker({ files, initialSelected, connecting, onCl
             </div>
 
             <div className="scroll-thin mt-3 min-h-[160px] flex-1 overflow-y-auto overscroll-contain px-3 pb-2 [scrollbar-gutter:stable]">
-              {error && <p className="px-2 py-3 text-center text-[12px] text-[#ff9aa6]/90">{error}</p>}
+              {error && <p className="px-2 py-3 text-center text-[12px] text-[#ff9aa6]/90">{localizeBackendMessage(t, error)}</p>}
               {!error && processes.length === 0 && fileList.length === 0 && (
                 <p className="py-10 text-center text-[13px] font-light text-[#cfc4ff]/50">
-                  {loadingLive ? "Загрузка процессов…" : "Ничего не найдено. Нажмите обновить или «Все»."}
+                  {loadingLive ? t("picker.loading") : t("picker.none")}
                 </p>
               )}
 
               {processes.length > 0 && (
                 <p className="px-2 pb-1 pt-2 text-[10px] font-light uppercase text-[#cfc4ff]/40" style={{ letterSpacing: "0.28em" }}>
-                  Процессы Windows
+                  {t("picker.windows")}
                 </p>
               )}
               {processes.map((g) => (
@@ -211,7 +214,7 @@ export default function ProcessPicker({ files, initialSelected, connecting, onCl
 
               {fileList.length > 0 && (
                 <p className="px-2 pb-1 pt-3 text-[10px] font-light uppercase text-[#cfc4ff]/40" style={{ letterSpacing: "0.28em" }}>
-                  Файлы
+                  {t("picker.files")}
                 </p>
               )}
               {fileList.map((g) => (
@@ -228,17 +231,17 @@ export default function ProcessPicker({ files, initialSelected, connecting, onCl
 
             <div className="flex items-center gap-2 border-t border-white/[0.06] px-3.5 py-2 text-[11px] font-light text-[#cfc4ff]/50" style={{ letterSpacing: "0.08em" }}>
               <ShieldAlert size={13} className="shrink-0 text-[#ffb347]/80" />
-              Один PID = один процесс. Путь показывает, откуда запущен exe.
+              {t("picker.hint")}
             </div>
 
             <div className="flex items-center justify-between gap-3 border-t border-white/[0.06] px-5 py-3.5">
               <Btn icon={<FolderOpen size={15} />} onClick={onBrowse}>
-                Открыть файл…
+                {t("picker.openFile")}
               </Btn>
               <div className="flex gap-2.5">
-                <Btn onClick={onClose}>Отмена</Btn>
+                <Btn onClick={onClose}>{t("picker.cancel")}</Btn>
                 <Btn variant="primary" disabled={!current} onClick={() => current && onConnect(current)}>
-                  Подключиться
+                  {t("picker.connect")}
                 </Btn>
               </div>
             </div>
@@ -262,6 +265,7 @@ function ProcessRow({
   onSelect: () => void;
   onConnect: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <button
       ref={rowRef}
@@ -284,7 +288,7 @@ function ProcessRow({
         </p>
         <p className="mt-0.5 truncate font-mono text-[10px] text-[#cfc4ff]/45">{g.path || g.exe}</p>
         <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] font-light text-[#cfc4ff]/55" style={{ letterSpacing: "0.08em" }}>
-          <span className="rounded bg-white/10 px-1.5 py-px uppercase">{g.kind === "process" ? "process" : "file"}</span>
+          <span className="rounded bg-white/10 px-1.5 py-px uppercase">{g.kind === "process" ? t("picker.kindProcess") : t("picker.kindFile")}</span>
           <span>{g.exe}</span>
           {g.pid != null && <span>PID {g.pid}</span>}
         </p>

@@ -3,10 +3,13 @@ import { flushSync } from "react-dom";
 import Phrases from "./components/Phrases";
 import Title from "./components/Title";
 import Dock from "./components/app/Dock";
+import LangSwitch from "./components/app/LangSwitch";
 import Orb from "./components/app/Orb";
 import Panel from "./components/app/Panel";
 import ProcessPicker from "./components/app/ProcessPicker";
 import TitleBar from "./components/app/TitleBar";
+import { localizeBackendError } from "./i18n/backend";
+import { useI18n } from "./i18n/I18nProvider";
 import { makeFileTarget, type Game } from "./engine/games";
 import { emptyScan, type ScanState } from "./engine/memory";
 import { useSession } from "./hooks/useSession";
@@ -29,6 +32,7 @@ import {
 type Stage = "splash" | "leaving" | "app";
 
 export default function App() {
+  const { t } = useI18n();
   const root = useRef<HTMLDivElement>(null);
 
   const [stage, setStage] = useState<Stage>("splash");
@@ -109,11 +113,13 @@ export default function App() {
         flushSync(() => setOverlay(true));
         try {
           await showOrbOnGame(g.pid, g.accent);
-          notify(`Orb на игре · нажми Orb — откроется панель`);
+          notify(t("notify.orbOnGamePanel"));
         } catch (e) {
           setOverlay(false);
           notify(
-            `Подключено, но Orb не вынесен: ${e instanceof Error ? e.message : "нет окна игры"}`,
+            t("notify.orbFailed", {
+              error: e instanceof Error ? localizeBackendError(t, e, "notify.noGameWindow") : t("notify.noGameWindow"),
+            }),
           );
         }
       } else {
@@ -125,10 +131,10 @@ export default function App() {
           /* ignore */
         }
         setPanelOpen(true);
-        notify(`Подключено: ${g.name} · правки пишутся в файл`);
+        notify(t("notify.connectedFile", { name: g.name }));
       }
     } catch (e) {
-      notify(e instanceof Error ? e.message : "Не удалось подключиться");
+      notify(localizeBackendError(t, e, "notify.connectFail"));
     } finally {
       connectLock.current = false;
     }
@@ -150,7 +156,7 @@ export default function App() {
     } catch {
       /* ignore */
     }
-    notify("Отключено");
+    notify(t("notify.disconnected"));
   };
 
   const openPicker = (sel: string | null = null) => {
@@ -160,7 +166,7 @@ export default function App() {
 
   const browseFile = async () => {
     if (!isTauri) {
-      notify("Нужен desktop-режим: npm run tauri dev");
+      notify(t("notify.needDesktop"));
       return;
     }
     const path = await pickFile();
@@ -169,10 +175,10 @@ export default function App() {
       const meta = await fileMeta(path);
       const g = makeFileTarget(meta.name, meta.size, meta.path);
       custom.add(g);
-      notify(`Файл добавлен: ${g.exe}`);
+      notify(t("notify.fileAdded", { exe: g.exe }));
       openPicker(g.id);
     } catch (e) {
-      notify(e instanceof Error ? e.message : "Не удалось открыть файл");
+      notify(localizeBackendError(t, e, "notify.fileFail"));
     }
   };
 
@@ -183,21 +189,21 @@ export default function App() {
         if (g?.kind === "process" && g.pid != null) {
           flushSync(() => setOverlay(true));
           await showOrbOnGame(g.pid, g.accent);
-          notify("Orb на экране игры");
+          notify(t("notify.orbOnGame"));
         } else {
           flushSync(() => setOverlay(true));
           await setAlwaysOnTop(true);
-          notify("Поверх других окон");
+          notify(t("notify.alwaysOnTop"));
         }
       } else {
         setOverlay(false);
         await hideOrbWindow();
         await enterStudioMode();
         await setAlwaysOnTop(false);
-        notify("Обычный режим");
+        notify(t("notify.normalMode"));
       }
     } catch (e) {
-      notify(e instanceof Error ? e.message : "Ошибка режима окна");
+      notify(localizeBackendError(t, e, "notify.windowModeFail"));
     }
   };
 
@@ -222,7 +228,7 @@ export default function App() {
         void hidePanelWindow().catch(() => undefined);
         void hideOrbWindow().catch(() => undefined);
         void enterStudioMode().catch(() => undefined);
-        notify("Ожидание подключения");
+        notify(t("notify.awaiting"));
       }).then((fn) => unsubs.push(fn));
       void listen("yofu://session-cleanup", () => {
         // полный UI-сброс (как при первом запуске экрана выбора)
@@ -261,12 +267,12 @@ export default function App() {
           } catch {
             /* ignore */
           }
-          notify(`Игра перезапущена · PID ${pid}`);
+          notify(t("notify.gameRestarted", { pid }));
         })();
       }).then((fn) => unsubs.push(fn));
     });
     return () => unsubs.forEach((u) => u());
-  }, [session.game?.kind, session.game?.accent, session.awaitConnect, session.rebindPid, overlay, notify]);
+  }, [session.game?.kind, session.game?.accent, session.awaitConnect, session.rebindPid, overlay, notify, t]);
 
   const quitApp = async () => {
     try {
@@ -401,6 +407,12 @@ export default function App() {
           onBrowse={() => void browseFile()}
           onConnect={(g) => void connect(g)}
         />
+      )}
+
+      {isApp && (
+        <div className="absolute bottom-4 left-4 z-50">
+          <LangSwitch />
+        </div>
       )}
 
       <div

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { fmtValue, type ValueType } from "../../engine/memory";
+import { localizeBackendError } from "../../i18n/backend";
+import { useI18n } from "../../i18n/I18nProvider";
 import type { LiveValueDto } from "../../native/bridge";
 import { writeValue } from "../../native/bridge";
 
@@ -14,6 +16,7 @@ interface Props {
 
 /** Живое значение из процесса/файла. Enter — реальная запись. */
 export default function LiveValue({ addr, type, live, onWritten, onError, className = "" }: Props) {
+  const { t } = useI18n();
   const [draft, setDraft] = useState<string | null>(null);
   const [flash, setFlash] = useState<"up" | "down" | null>(null);
   const last = useRef(live?.value ?? 0);
@@ -32,7 +35,7 @@ export default function LiveValue({ addr, type, live, onWritten, onError, classN
   }, [value, ok]);
 
   if (!live) return <span className="text-white/30">…</span>;
-  if (!ok) return <span className="text-[#ff9aa6]/70">err</span>;
+  if (!ok) return <span className="text-[#ff9aa6]/70">{t("live.err")}</span>;
 
   const commit = async () => {
     if (!cancel.current && draft !== null) {
@@ -41,9 +44,9 @@ export default function LiveValue({ addr, type, live, onWritten, onError, classN
         try {
           await writeValue(addr, n, type);
           onWritten?.();
-          onError?.("Записано в RAM (~0.5с удержание). Если в игре не видно — это не тот адрес, сузьте скан");
+          onError?.(t("live.writeHint"));
         } catch (e) {
-          onError?.(e instanceof Error ? e.message : "Ошибка записи");
+          onError?.(localizeBackendError(t, e, "live.writeErr"));
         }
       }
     }
@@ -72,7 +75,7 @@ export default function LiveValue({ addr, type, live, onWritten, onError, classN
       }}
       inputMode="decimal"
       spellCheck={false}
-      title="Enter — записать в процесс / файл"
+      title={t("live.enter")}
       className={`h-8 w-full rounded-md border border-transparent bg-transparent px-2 font-mono text-[13px] tabular-nums outline-none transition-colors duration-300 hover:border-white/[0.08] hover:bg-white/[0.04] focus:border-[#A78BFA]/55 focus:bg-white/[0.06] ${className}`}
       style={{ color }}
     />

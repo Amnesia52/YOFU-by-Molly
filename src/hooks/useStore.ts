@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ValueType } from "../engine/memory";
 import type { Game } from "../engine/games";
+import { tNow } from "../i18n/messages";
 import {
   isTauri,
   loadFavorites as nativeLoadFav,
@@ -104,7 +105,7 @@ export function useFavorites(exe: string | null) {
     (label: string, addr: string, type: ValueType) => {
       const item: Favorite = {
         id: `${addr}-${Date.now()}`,
-        label: label.trim() || "Без названия",
+        label: label.trim() || tNow("fav.untitled"),
         addr,
         type,
         createdAt: Date.now(),

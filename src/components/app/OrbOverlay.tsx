@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import mollyOrb from "../../assets/molly-orb.png";
+import { useI18n } from "../../i18n/I18nProvider";
 
 const SIZE = 96;
 
 /** Fallback Orb (webview). Основной — native layered. */
 export default function OrbOverlay() {
+  const { t } = useI18n();
   const [pressed, setPressed] = useState(false);
 
   return (
@@ -15,7 +17,7 @@ export default function OrbOverlay() {
     >
       <button
         type="button"
-        aria-label="Открыть YOFU"
+        aria-label={t("orb.open")}
         className="relative touch-none select-none border-0 bg-transparent p-0"
         style={{ width: SIZE, height: SIZE }}
         onPointerDown={() => setPressed(true)}

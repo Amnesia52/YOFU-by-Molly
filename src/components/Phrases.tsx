@@ -1,14 +1,17 @@
 import { useEffect, useState } from "react";
+import { useI18n } from "../i18n/I18nProvider";
+import type { MessageKey } from "../i18n/messages";
 
-const PHRASES = [
-  "Sleepless nights aren’t so bad.",
-  "The night has only just begun.",
-  "When the city sleeps, we wake.",
-  "Shall we take a short walk?",
+const PHRASE_KEYS: MessageKey[] = [
+  "splash.phrase0",
+  "splash.phrase1",
+  "splash.phrase2",
+  "splash.phrase3",
 ];
 
 /** Заставочный блок под логотипом: разделитель, меняющиеся фразы и подсказка «кликните». */
 export default function Phrases() {
+  const { t } = useI18n();
   const [idx, setIdx] = useState(0);
   const [shown, setShown] = useState(true);
 
@@ -17,7 +20,7 @@ export default function Phrases() {
     const id = window.setInterval(() => {
       setShown(false);
       t2 = window.setTimeout(() => {
-        setIdx((i) => (i + 1) % PHRASES.length);
+        setIdx((i) => (i + 1) % PHRASE_KEYS.length);
         setShown(true);
       }, 1100);
     }, 7500);
@@ -27,7 +30,7 @@ export default function Phrases() {
     };
   }, []);
 
-  const phrase = PHRASES[idx];
+  const phrase = t(PHRASE_KEYS[idx]);
 
   return (
     <>
@@ -67,13 +70,13 @@ export default function Phrases() {
           animation: "rise-in 2s 3.2s both, hint-pulse 3.4s 5.2s ease-in-out infinite",
         }}
       >
-        By shion · Click to enter
+        {t("splash.click")}
       </p>
       <p
         className="mt-[1vh] text-[clamp(9px,1.2vh,12px)] font-normal text-[#ff9bd0]/70"
         style={{ letterSpacing: "0.2em", marginRight: "-0.2em" }}
       >
-        build 0.1.12 · IS_PANEL_OPEN
+        build 0.1.15
       </p>
     </>
   );

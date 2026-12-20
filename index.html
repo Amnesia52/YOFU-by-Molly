@@ -1,10 +1,24 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#121316" />
     <title>YOFU</title>
+    <script>
+      (function () {
+        try {
+          var key = "yofu_lang";
+          var lang = localStorage.getItem(key);
+          if (lang !== "en" && lang !== "ru" && lang !== "jp") {
+            var nav = (navigator.language || "en").toLowerCase();
+            lang = nav.indexOf("ru") === 0 ? "ru" : nav.indexOf("ja") === 0 ? "jp" : "en";
+            localStorage.setItem(key, lang);
+          }
+          document.documentElement.lang = lang === "jp" ? "ja" : lang;
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

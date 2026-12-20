@@ -2,10 +2,20 @@ import { Star } from "lucide-react";
 import { useState } from "react";
 import type { Game } from "../../engine/games";
 import { fmtAddr, fmtValue, type ValueType } from "../../engine/memory";
+import { useI18n } from "../../i18n/I18nProvider";
+import type { MessageKey } from "../../i18n/messages";
 import type { LiveValueDto } from "../../native/bridge";
 import { Btn, field, glass } from "./ui";
 
-const CHIPS = ["Здоровье", "Мана", "Золото", "Патроны", "Опыт", "Уровень", "Сейв"];
+const CHIP_KEYS: MessageKey[] = [
+  "favDlg.health",
+  "favDlg.mana",
+  "favDlg.gold",
+  "favDlg.ammo",
+  "favDlg.xp",
+  "favDlg.level",
+  "favDlg.saveChip",
+];
 
 interface Props {
   game: Game;
@@ -17,6 +27,7 @@ interface Props {
 }
 
 export default function AddFavoriteDialog({ game, addr, type, live, onSave, onCancel }: Props) {
+  const { t } = useI18n();
   const [label, setLabel] = useState("");
 
   return (
@@ -32,7 +43,7 @@ export default function AddFavoriteDialog({ game, addr, type, live, onSave, onCa
           </span>
           <div>
             <h3 className="font-mincho text-[16px] text-[#fdf3ff]" style={{ letterSpacing: "0.18em" }}>
-              В избранное
+              {t("favDlg.title")}
             </h3>
             <p className="font-mono text-[11px] text-[#cfc4ff]/55">
               {fmtAddr(addr)}
@@ -42,7 +53,7 @@ export default function AddFavoriteDialog({ game, addr, type, live, onSave, onCa
         </div>
 
         <label className="mt-4 block text-[11px] font-light uppercase text-[#cfc4ff]/60" style={{ letterSpacing: "0.26em" }}>
-          Пометка
+          {t("favDlg.label")}
         </label>
         <input
           autoFocus
@@ -52,27 +63,30 @@ export default function AddFavoriteDialog({ game, addr, type, live, onSave, onCa
             if (e.key === "Enter") onSave(label);
             if (e.key === "Escape") onCancel();
           }}
-          placeholder="Например: Здоровье"
+          placeholder={t("favDlg.placeholder")}
           className={`${field} mt-1.5 w-full`}
           maxLength={48}
         />
 
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {CHIPS.map((c) => (
+          {CHIP_KEYS.map((key) => {
+            const c = t(key);
+            return (
             <button
-              key={c}
+              key={key}
               onClick={() => setLabel(c)}
               className="cursor-pointer rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-light text-[#e4dcff]/80 transition hover:border-[#ff9bd0]/40 hover:bg-white/10"
             >
               {c}
             </button>
-          ))}
+            );
+          })}
         </div>
 
         <div className="mt-5 flex justify-end gap-2.5">
-          <Btn onClick={onCancel}>Отмена</Btn>
+          <Btn onClick={onCancel}>{t("favDlg.cancel")}</Btn>
           <Btn variant="primary" onClick={() => onSave(label)} icon={<Star size={14} />}>
-            Сохранить
+            {t("favDlg.save")}
           </Btn>
         </div>
       </div>
